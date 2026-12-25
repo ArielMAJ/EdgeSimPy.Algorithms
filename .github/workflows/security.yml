@@ -1,0 +1,21 @@
+name: Security
+
+# Secrets and dangerous code
+on:
+  pull_request:
+  schedule:
+    # New ones appear without any change here
+    - cron: "14 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    name: Security
+    uses: ArielMAJ/EdgeSimPy.WEB.Sys/.github/workflows/security.yml@dev
