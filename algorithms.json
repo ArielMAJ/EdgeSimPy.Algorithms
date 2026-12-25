@@ -3,7 +3,7 @@
     "id": "thea",
     "name": "Thea",
     "description": "Places the most demanding applications first, weighing delay, privacy and power.",
-    "version": 2,
+    "version": 1,
     "license": "GPL-3.0",
     "source_url": "https://github.com/ArielMAJ/EdgeSimPy.Algorithms",
     "paper": {
