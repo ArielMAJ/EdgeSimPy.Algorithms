@@ -155,7 +155,3 @@ def algorithm(parameters: dict = {}):
         service._available = True
 
     faticanti2020(parameters)
-
-    # One that didn't fit in any server isn't running
-    for service in Service.all():
-        service._available = service.server is not None
