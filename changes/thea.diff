@@ -1,0 +1,95 @@
+--- original/thea.py and its helper methods
++++ algorithms/thea.py
+@@ -3,11 +3,12 @@
+ from edge_sim_py.components.application import Application
+ from edge_sim_py.components.service import Service
+ 
+-# Importing helper methods
+-from simulation.helper_methods import *
+-
+-
+-def thea(parameters: dict = {}):
++# Importing Python libraries
++from loguru import logger
++import networkx as nx
++
++
++def algorithm(parameters: dict = {}):
+     """Heuristic algorithm that provisions composite applications on federated edge infrastructures taking into account the delay
+     and privacy requirements of applications, the trust degree between application users and infrastructure providers, and the
+     power consumption of edge servers.
+@@ -17,7 +18,7 @@
+     """
+     # Sorting applications according to their delay and privacy scores
+     apps_metadata = []
+-    for app in [app for app in Application.all() if not app.provisioned]:
++    for app in [app for app in Application.all() if not all(s.server or s.being_provisioned for s in app.services)]:
+         app_attrs = {
+             "object": app,
+             "number_of_services": len(app.services),
+@@ -45,6 +46,9 @@
+ 
+         # Iterating over the list of services that compose the application
+         for service in app.services:
++            if service.server or service.being_provisioned:
++                continue
++
+             # Gathering the list of edge servers candidates for hosting the service
+             edge_servers = get_host_candidates(user=user, service=service)
+ 
+@@ -69,14 +73,11 @@
+ 
+                 # Provisioning the service on the best edge server found it it has enough resources
+                 if edge_server.has_capacity_to_host(service):
+-                    provision(user=user, application=app, service=service, edge_server=edge_server)
++                    service.provision(target_server=edge_server)
++                    logger.info(f"Service {service.id} goes to server {edge_server.id}")
+                     break
+-
+-        # Setting the application as provisioned once all of its services have been provisioned
+-        if all([service.server != None for service in app.services]):
+-            app.provisioned = True
+-        else:
+-            raise Exception(f"{app} could not be provisioned.")
++            else:
++                break
+ 
+ 
+ def get_application_delay_score(app: object) -> float:
+@@ -139,9 +140,9 @@
+     chain = list([service.application.users[0]] + service.application.services)
+     prev_item = chain[chain.index(service) - 1]
+     switch_of_previous_item_in_chain = (
+-        prev_item.base_station.network_switch if chain.index(service) - 1 == 0 else prev_item.server.network_switch
++        prev_item.base_station.network_switch if chain.index(service) - 1 == 0 else get_host(prev_item).network_switch
+     )
+-    app_delay = user.delays[str(service.application.id)] if user.delays[str(service.application.id)] is not None else 0
++    app_delay = get_delay(user, service.application)
+ 
+     host_candidates = []
+ 
+@@ -169,7 +170,7 @@
+             trust_on_the_edge_server = affected_user.providers_trust[str(edge_server.infrastructure_provider)]
+             relies_on_the_edge_server = trust_on_the_edge_server >= affected_service.privacy_requirement
+ 
+-            if affected_service.server is None and affected_service != service and relies_on_the_edge_server:
++            if get_host(affected_service) is None and affected_service != service and relies_on_the_edge_server:
+                 distance_to_affected_user = calculate_path_delay(
+                     origin_network_switch=affected_user.base_station.network_switch, target_network_switch=edge_server.network_switch
+                 )
+@@ -335,3 +336,15 @@
+     """
+     normalized_value = (cpu * memory) ** (1 / 2)
+     return normalized_value
++
++
++def get_host(service: object) -> object:
++    """The server of a service, also while it is being downloaded to it."""
++    return service._migrations[-1]["target"] if service.being_provisioned else service.server
++
++
++def get_delay(user: object, app: object) -> int:
++    """The delay from the user to the services that already have a host."""
++    hosts = [get_host(s) for s in app.services if get_host(s)]
++    chain = [user.base_station.network_switch] + [host.network_switch for host in hosts]
++    return sum(map(calculate_path_delay, chain, chain[1:])) + (user.base_station.wireless_delay if hosts else 0)
