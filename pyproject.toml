@@ -1,11 +1,15 @@
 [project]
 name = "edgesimpy-algorithms"
-version = "1.0.0"
-description = "Placement algorithms for EdgeSimPy, adapted from GPL-3.0 code."
+version = "1.1.0"
+description = "Placement algorithms for EdgeSimPy, from GPL-3.0 code."
 authors = [{ name = "Ariel Menezes" }]
 license = { text = "GPL-3.0-only" }
 readme = "README.md"
 requires-python = ">=3.12"
+
+[tool.ruff]
+# The code of the original stays as it was written
+extend-exclude = ["algorithms", "tests/original"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
