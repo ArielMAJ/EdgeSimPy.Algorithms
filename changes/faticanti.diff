@@ -1,0 +1,38 @@
+--- original/faticanti2020.py and its helper methods
++++ algorithms/faticanti.py
+@@ -2,11 +2,12 @@
+ from edge_sim_py.components.edge_server import EdgeServer
+ from edge_sim_py.components.service import Service
+ 
+-# Importing helper methods
+-from simulation.helper_methods import *
++# Importing Python libraries
++from loguru import logger
++import networkx as nx
+ 
+ 
+-def faticanti2020(parameters: dict = {}):
++def algorithm(parameters: dict = {}):
+     """Adapted version of [1], that focuses on finding host servers for microservice-based applications on
+     Edge Computing scenarios with multiple infrastructure providers.
+ 
+@@ -20,6 +21,9 @@
+     services = sorted(Service.all(), key=lambda service: service.application.services.index(service))
+ 
+     for service in services:
++        if service.server or service.being_provisioned:
++            continue
++
+         app = service.application
+         user = app.users[0]
+ 
+@@ -36,7 +40,8 @@
+         # Greedily iterating over the list of EdgeNode candidates to find the best node to host the service
+         for edge_server in edge_servers:
+             if edge_server.has_capacity_to_host(service):
+-                provision(user=user, application=app, service=service, edge_server=edge_server)
++                service.provision(target_server=edge_server)
++                logger.info(f"Service {service.id} goes to server {edge_server.id}")
+                 break
+ 
+ 

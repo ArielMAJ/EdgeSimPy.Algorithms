@@ -8,21 +8,30 @@ Algorithms that place services on the servers of a city, for [EdgeSimPy](https:/
 | [Argos](algorithms/argos.py) | [Latency-aware Privacy-preserving Service Migration in Federated Edges](https://doi.org/10.5220/0011084500003200) |
 | [Faticanti](algorithms/faticanti.py) | [Deployment of Application Microservices in Multi-Domain Federated Fog Environments](https://doi.org/10.1109/COINS49042.2020.9191379) |
 
-## The same code as the original
+## Two versions of each one
 
-The code of each algorithm is the original one, word for word, with its names and comments. Only this changes, so that it runs in EdgeSimPy.Web:
-
-| What | Original | Here |
+| | Instant: `thea_instant.py`, `argos_instant.py`, `faticanti_instant.py` | `thea.py`, `argos.py`, `faticanti.py` |
 | --- | --- | --- |
-| Files | The strategy imports `helper_methods.py` | The functions that it uses are in the same file |
-| `provision()` | The service is in the server at once | EdgeSimPy downloads it to the server, which takes some steps. In the choices of that step, it is already there, as in the original |
-| `algorithm()` | The simulation has one step | Calls the original in the first step, and lets the others pass |
+| Code | The original, without any change | The original, with a few edits |
+| A service starts | At once, as in the original | After it is downloaded to its server, as with any other algorithm in EdgeSimPy.Web |
+| Compare with | Other instant ones, such as Ignis (instant) | Algorithms that aren't instant |
+| When an application doesn't fit | Thea stops with an error, as in the original | It waits |
 
-These two functions are at the end of each file, after "Adapted to EdgeSimPy.Web". A copy of the original is in [tests/original](tests/original), to compare:
+Both choose the same servers. The instant ones only have one more function at the end, `algorithm()`, which the app calls. It runs the original in the first step, in a city where no service has a server yet, and marks the services as available and the applications as not placed, which the file of the city says in the original.
 
-```bash
-git diff --no-index tests/original/strategies/thea.py algorithms/thea.py
-```
+## What is different from the original
+
+This is about the ones that aren't instant. The list of the others has only the imports and `algorithm()`: [Thea](changes/thea_instant.diff), [Argos](changes/argos_instant.diff), [Faticanti](changes/faticanti_instant.diff).
+
+The code is the original one, with its names and comments. It only has the edits that it needs to run in EdgeSimPy.Web, and every changed line is listed: [Thea](changes/thea.diff), [Argos](changes/argos.diff), [Faticanti](changes/faticanti.diff).
+
+| Edit | Why | In |
+| --- | --- | --- |
+| The main function is called `algorithm()`, and the helper methods are in the same file | The app runs one file, and looks for that name | All |
+| `service.provision()` places a service, and each choice is written in the log | The original puts it in the server at once. EdgeSimPy downloads it first, which takes some steps | All |
+| Services that already have a server are skipped | The app calls the algorithm in every step. The original runs once | All |
+| `get_host()` and `get_delay()` | Thea looks at where the services before are, and at their delay. EdgeSimPy only knows it after the download | Thea |
+| An application that doesn't fit waits | The original stops the simulation with an error | Thea |
 
 ## License
 
@@ -37,7 +46,7 @@ They are from [paulosevero/thea](https://github.com/paulosevero/thea), by Paulo 
 
 ## Tests
 
-They check that the code is still word for word the original. Then they run both, and each one has to choose the same servers for every service: in the city of the original experiments, in one of EdgeSimPy.Web, and in variations of them.
+They check that `changes` lists every line that is different from the original, which has a copy in [tests/original](tests/original). Then they run both, and each one has to choose the same servers for every service: in the city of the original experiments, in one of EdgeSimPy.Web, and in variations of them.
 
 ```bash
 pip install -r requirements.txt

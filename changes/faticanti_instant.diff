@@ -1,0 +1,40 @@
+--- original/faticanti2020.py and its helper methods
++++ algorithms/faticanti_instant.py
+@@ -1,9 +1,10 @@
+ # Importing EdgeSimPy components
+ from edge_sim_py.components.edge_server import EdgeServer
+ from edge_sim_py.components.service import Service
++from edge_sim_py.components.container_layer import ContainerLayer
+ 
+-# Importing helper methods
+-from simulation.helper_methods import *
++# Importing Python libraries
++import networkx as nx
+ 
+ 
+ def faticanti2020(parameters: dict = {}):
+@@ -120,3 +121,24 @@
+     delay = topology.calculate_path_delay(path=path)
+ 
+     return delay
++
++
++# Not from the original
++
++
++def algorithm(parameters: dict = {}):
++    """The app calls it in every step. The original has only one step, and an empty city."""
++    if parameters["current_step"] > 1:
++        return
++    if any(service.server for service in Service.all()):
++        raise Exception("It needs a city where no service has a server yet.")
++
++    # What the file of the city says in the original
++    for service in Service.all():
++        service._available = True
++
++    faticanti2020(parameters)
++
++    # One that didn't fit in any server isn't running
++    for service in Service.all():
++        service._available = service.server is not None

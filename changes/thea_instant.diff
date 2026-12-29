@@ -1,0 +1,43 @@
+--- original/thea.py and its helper methods
++++ algorithms/thea_instant.py
+@@ -2,9 +2,10 @@
+ from edge_sim_py.components.edge_server import EdgeServer
+ from edge_sim_py.components.application import Application
+ from edge_sim_py.components.service import Service
+-
+-# Importing helper methods
+-from simulation.helper_methods import *
++from edge_sim_py.components.container_layer import ContainerLayer
++
++# Importing Python libraries
++import networkx as nx
+ 
+ 
+ def thea(parameters: dict = {}):
+@@ -369,3 +370,26 @@
+     """
+     normalized_value = (cpu * memory) ** (1 / 2)
+     return normalized_value
++
++
++# Not from the original
++
++
++def algorithm(parameters: dict = {}):
++    """The app calls it in every step. The original has only one step, and an empty city."""
++    if parameters["current_step"] > 1:
++        return
++    if any(service.server for service in Service.all()):
++        raise Exception("It needs a city where no service has a server yet.")
++
++    # What the file of the city says in the original
++    for app in Application.all():
++        app.provisioned = False
++    for service in Service.all():
++        service._available = True
++
++    thea(parameters)
++
++    # One that didn't fit in any server isn't running
++    for service in Service.all():
++        service._available = service.server is not None

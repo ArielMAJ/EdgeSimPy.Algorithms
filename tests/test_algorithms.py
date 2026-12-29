@@ -1,9 +1,8 @@
 """
-The code is the one of Paulo Severo, word for word, and chooses the same servers.
+The code is the one of Paulo Severo, with few edits, and chooses the same servers.
 tests/original is a copy of https://github.com/paulosevero/thea, at the commit 758ecb3.
 """
 
-import ast
 import importlib.util
 import json
 import random
@@ -13,41 +12,21 @@ from pathlib import Path
 import edge_sim_py as esp
 import pytest
 
-ROOT = Path(__file__).parent.parent
-ORIGINAL = ROOT / "tests" / "original"
+from changes import INSTANT, ORIGINAL, ROOT, STRATEGIES, changes_of, strategy_of
+
 CATALOG = json.loads((ROOT / "algorithms.json").read_text())
-STRATEGIES = {"thea": "thea", "argos": "argos", "faticanti": "faticanti2020"}
-"""The name of each one here, and there"""
 CITIES = {
     # Of the experiments of Paulo Severo
     "original": ORIGINAL / "dataset1.json",
     # Of EdgeSimPy.Web, with applications of up to 4 services
     "web": ROOT / "tests" / "federated_city.json",
 }
-ADAPTED = {"provision", "algorithm"}
 
 
-def functions_of(path: Path) -> dict[str, str]:
-    code = path.read_text()
-    return {
-        node.name: ast.get_source_segment(code, node)
-        for node in ast.parse(code).body
-        if isinstance(node, ast.FunctionDef)
-    }
-
-
-@pytest.mark.parametrize("name", STRATEGIES)
-def test_the_code_is_word_for_word_the_original(name):
-    ours = functions_of(ROOT / "algorithms" / f"{name}.py")
-    strategy = functions_of(ORIGINAL / "strategies" / f"{STRATEGIES[name]}.py")
-    helpers = functions_of(ORIGINAL / "helper_methods.py")
-    copied = {key: code for key, code in ours.items() if key not in ADAPTED}
-    assert copied == {
-        key: code for key, code in {**helpers, **strategy}.items() if key in copied
-    }
-    # Everything of the strategy is here
-    assert set(strategy) <= set(copied)
-    assert ADAPTED <= set(ours)
+@pytest.mark.parametrize("name", [*STRATEGIES, *INSTANT])
+def test_every_change_to_the_original_is_listed(name):
+    listed = (ROOT / "changes" / f"{name}.diff").read_text()
+    assert changes_of(name) == listed, "Look at it, and run: python tests/changes.py"
 
 
 def load(name: str, path: Path):
@@ -114,7 +93,7 @@ def original(monkeypatch):
         monkeypatch.setattr(
             esp.User, "set_communication_path", custom.user_set_communication_path
         )
-        strategy = STRATEGIES[name]
+        strategy = strategy_of(name)
         module = importlib.import_module(f"simulation.strategies.{strategy}")
         places = simulate(getattr(module, strategy), city, steps=1)
         monkeypatch.undo()
@@ -139,6 +118,41 @@ def test_chooses_the_same_servers_and_stays_there(name, where, variation, origin
     assert len({servers.count(None) for servers in places.values()}) > 1
 
 
+@pytest.mark.parametrize("name", INSTANT)
+def test_the_instant_ones_have_no_change_in_the_original_code(name):
+    changes = (ROOT / "changes" / f"{name}.diff").read_text().splitlines()
+    removed = [line[1:] for line in changes[2:] if line.startswith("-")]
+    helpers = "from simulation.helper_methods import *"
+    assert [line for line in removed if line] == ["# Importing helper methods", helpers]
+    added = "\n".join(line[1:] for line in changes[2:] if line.startswith("+"))
+    imports, own = added.split("# Not from the original")
+    for line in imports.splitlines():
+        assert not line or line.startswith(("#", "import ", "from edge_sim_py."))
+    # The only function that isn't his
+    assert own.count("def ") == own.count("def algorithm(") == 1
+
+
+@pytest.mark.parametrize("variation", range(4))
+@pytest.mark.parametrize("where", CITIES)
+@pytest.mark.parametrize("name", INSTANT)
+def test_the_instant_ones_place_everything_at_once(name, where, variation, original):
+    expected = original(name, city_of(where, variation))
+    places = ours(name, city_of(where, variation), steps=30)
+    assert {service: servers[0] for service, servers in places.items()} == expected
+    for servers in places.values():
+        assert len(set(servers)) == 1
+
+
+@pytest.mark.parametrize("name", INSTANT)
+def test_the_instant_ones_need_an_empty_city(name):
+    city = city_of("web")
+    service, server = city["Service"][0], city["EdgeServer"][0]
+    here = {"class": "EdgeServer", "id": server["attributes"]["id"]}
+    service["relationships"]["server"] = here
+    with pytest.raises(Exception, match="no service has a server yet"):
+        ours(name, city)
+
+
 def crowded() -> dict:
     city = city_of("web")
     for server in city["EdgeServer"]:
@@ -154,10 +168,14 @@ def test_without_enough_room_some_wait_as_in_the_original(name, original):
     assert None in expected.values()
 
 
-def test_without_enough_room_thea_stops_as_the_original(original):
-    for run in (original, ours):
-        with pytest.raises(Exception, match="Application_10 could not be provisioned"):
-            run("thea", crowded())
+def test_without_enough_room_only_the_original_thea_stops(original):
+    with pytest.raises(Exception, match="Application_10 could not be provisioned"):
+        original("thea", crowded())
+    places = ours("thea", crowded())
+    assert any(servers[-1] for servers in places.values())
+    assert any(servers[-1] is None for servers in places.values())
+    for servers in places.values():
+        assert len(set(servers) - {None}) <= 1
 
 
 @pytest.mark.parametrize("name", STRATEGIES)
@@ -178,7 +196,7 @@ def test_what_is_already_in_a_server_stays_there(name):
 
 def test_the_catalog_describes_every_file():
     files = {path.stem for path in (ROOT / "algorithms").glob("*.py")}
-    assert {item["id"] for item in CATALOG} == files == set(STRATEGIES)
+    assert {item["id"] for item in CATALOG} == files == {*STRATEGIES, *INSTANT}
     for item in CATALOG:
         assert item["name"] and item["description"] and item["version"] >= 1
         assert item["license"] == "GPL-3.0"
