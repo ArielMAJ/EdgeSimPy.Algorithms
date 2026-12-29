@@ -26,3 +26,6 @@ jobs:
     uses: ArielMAJ/EdgeSimPy.WEB.Sys/.github/workflows/codeql.yml@dev
     with:
       languages: '["python", "actions"]'
+      # A copy of the code of someone else, only to compare with. It stays as it was written
+      config: |
+        paths-ignore: [tests/original]
