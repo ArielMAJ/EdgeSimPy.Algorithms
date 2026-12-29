@@ -1,12 +1,18 @@
 """
 Thea: places the most demanding applications first, weighing delay, privacy and power.
 
-This is the code of Paulo Severo, word for word, from:
+This is the code of Paulo Severo, with only the edits that it needs to run here:
 https://github.com/paulosevero/thea/blob/758ecb3/simulation/strategies/thea.py
 https://github.com/paulosevero/thea/blob/758ecb3/simulation/helper_methods.py
 
-Only the end of this file is different, after "Adapted to EdgeSimPy.Web". There, provision()
-downloads each service to its server, instead of putting it there at once.
+- The main function is called algorithm(), and the helper methods are in this file
+- A service is placed with service.provision(), which downloads it to the server first
+- It runs in every step, so it skips the services that already have a server
+- get_host() and get_delay() know about the services that are still being downloaded
+- An application that doesn't fit waits, instead of stopping the simulation
+
+Every changed line is in:
+https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/changes/thea.diff
 
 Changed in December 2026 by Ariel Menezes. Both are under the GPL-3.0:
 https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/LICENSE
@@ -16,14 +22,13 @@ https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/LICENSE
 from edge_sim_py.components.edge_server import EdgeServer
 from edge_sim_py.components.application import Application
 from edge_sim_py.components.service import Service
-from edge_sim_py.components.user import User
 
 # Importing Python libraries
 from loguru import logger
 import networkx as nx
 
 
-def thea(parameters: dict = {}):
+def algorithm(parameters: dict = {}):
     """Heuristic algorithm that provisions composite applications on federated edge infrastructures taking into account the delay
     and privacy requirements of applications, the trust degree between application users and infrastructure providers, and the
     power consumption of edge servers.
@@ -33,7 +38,7 @@ def thea(parameters: dict = {}):
     """
     # Sorting applications according to their delay and privacy scores
     apps_metadata = []
-    for app in [app for app in Application.all() if not app.provisioned]:
+    for app in [app for app in Application.all() if not all(s.server or s.being_provisioned for s in app.services)]:
         app_attrs = {
             "object": app,
             "number_of_services": len(app.services),
@@ -61,6 +66,9 @@ def thea(parameters: dict = {}):
 
         # Iterating over the list of services that compose the application
         for service in app.services:
+            if service.server or service.being_provisioned:
+                continue
+
             # Gathering the list of edge servers candidates for hosting the service
             edge_servers = get_host_candidates(user=user, service=service)
 
@@ -85,14 +93,11 @@ def thea(parameters: dict = {}):
 
                 # Provisioning the service on the best edge server found it it has enough resources
                 if edge_server.has_capacity_to_host(service):
-                    provision(user=user, application=app, service=service, edge_server=edge_server)
+                    service.provision(target_server=edge_server)
+                    logger.info(f"Service {service.id} goes to server {edge_server.id}")
                     break
-
-        # Setting the application as provisioned once all of its services have been provisioned
-        if all([service.server != None for service in app.services]):
-            app.provisioned = True
-        else:
-            raise Exception(f"{app} could not be provisioned.")
+            else:
+                break
 
 
 def get_application_delay_score(app: object) -> float:
@@ -155,9 +160,9 @@ def get_host_candidates(user: object, service: object) -> list:
     chain = list([service.application.users[0]] + service.application.services)
     prev_item = chain[chain.index(service) - 1]
     switch_of_previous_item_in_chain = (
-        prev_item.base_station.network_switch if chain.index(service) - 1 == 0 else prev_item.server.network_switch
+        prev_item.base_station.network_switch if chain.index(service) - 1 == 0 else get_host(prev_item).network_switch
     )
-    app_delay = user.delays[str(service.application.id)] if user.delays[str(service.application.id)] is not None else 0
+    app_delay = get_delay(user, service.application)
 
     host_candidates = []
 
@@ -185,7 +190,7 @@ def get_host_candidates(user: object, service: object) -> list:
             trust_on_the_edge_server = affected_user.providers_trust[str(edge_server.infrastructure_provider)]
             relies_on_the_edge_server = trust_on_the_edge_server >= affected_service.privacy_requirement
 
-            if affected_service.server is None and affected_service != service and relies_on_the_edge_server:
+            if get_host(affected_service) is None and affected_service != service and relies_on_the_edge_server:
                 distance_to_affected_user = calculate_path_delay(
                     origin_network_switch=affected_user.base_station.network_switch, target_network_switch=edge_server.network_switch
                 )
@@ -353,51 +358,13 @@ def normalize_cpu_and_memory(cpu, memory) -> float:
     return normalized_value
 
 
-# Adapted to EdgeSimPy.Web
+def get_host(service: object) -> object:
+    """The server of a service, also while it is being downloaded to it."""
+    return service._migrations[-1]["target"] if service.being_provisioned else service.server
 
 
-def provision(user: object, application: object, service: object, edge_server: object):
-    """Provisions an application's service on an edge server.
-
-    Args:
-        user (object): User that accesses the application.
-        application (object): Application to whom the service belongs.
-        service (object): Service to be provisioned.
-        edge_server (object): Edge server that will host the edge server.
-    """
-    # A scenario can begin with some services already in a server
-    if service.server or service.being_provisioned:
-        return
-
-    # EdgeSimPy reserves the resources of the host, and downloads the layers in the next steps
-    service.provision(target_server=edge_server)
-    logger.info(f"Service {service.id} goes to server {edge_server.id}")
-
-    # Until the end of this step, the service is seen in its host, as in the original
-    service.server = edge_server
-
-    # The delay that user.set_communication_path() finds there
-    chain = [user.base_station] + [s.server.base_station for s in application.services if s.server]
-    user.delays[str(application.id)] = user.base_station.wireless_delay + sum(
-        calculate_path_delay(origin_network_switch=a.network_switch, target_network_switch=b.network_switch)
-        for a, b in zip(chain, chain[1:])
-    )
-
-
-def algorithm(parameters: dict = {}):
-    """What EdgeSimPy.Web calls in every step. The original decides everything in the first one."""
-    if parameters["current_step"] > 1:
-        return
-
-    servers = {service: service.server for service in Service.all()}
-    delays = {user: dict(user.delays) for user in User.all()}
-    for app in Application.all():
-        app.provisioned = all(service.server for service in app.services)
-
-    thea(parameters)
-
-    # From here on, a service is only in its server after it is downloaded
-    for service, server in servers.items():
-        service.server = server
-    for user, before in delays.items():
-        user.delays = before
+def get_delay(user: object, app: object) -> int:
+    """The delay from the user to the services that already have a host."""
+    hosts = [get_host(s) for s in app.services if get_host(s)]
+    chain = [user.base_station.network_switch] + [host.network_switch for host in hosts]
+    return sum(map(calculate_path_delay, chain, chain[1:])) + (user.base_station.wireless_delay if hosts else 0)

@@ -1,12 +1,16 @@
 """
 Argos: gives each user the closest servers of the providers they trust the most.
 
-This is the code of Paulo Severo, word for word, from:
+This is the code of Paulo Severo, with only the edits that it needs to run here:
 https://github.com/paulosevero/thea/blob/758ecb3/simulation/strategies/argos.py
 https://github.com/paulosevero/thea/blob/758ecb3/simulation/helper_methods.py
 
-Only the end of this file is different, after "Adapted to EdgeSimPy.Web". There, provision()
-downloads each service to its server, instead of putting it there at once.
+- The main function is called algorithm(), and the helper methods are in this file
+- A service is placed with service.provision(), which downloads it to the server first
+- It runs in every step, so it skips the services that already have a server
+
+Every changed line is in:
+https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/changes/argos.diff
 
 Changed in December 2026 by Ariel Menezes. Both are under the GPL-3.0:
 https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/LICENSE
@@ -15,15 +19,13 @@ https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/LICENSE
 # Importing EdgeSimPy components
 from edge_sim_py.components.edge_server import EdgeServer
 from edge_sim_py.components.application import Application
-from edge_sim_py.components.service import Service
-from edge_sim_py.components.user import User
 
 # Importing Python libraries
 from loguru import logger
 import networkx as nx
 
 
-def argos(parameters: dict = {}):
+def algorithm(parameters: dict = {}):
     """Privacy-aware service provisioning strategy for edge computing environments proposed in [1].
 
     [1] Souza, P.; Crestani, Â.; Rubin, F.; Ferreto, T. and Rossi, F. (2022). Latency-aware Privacy-preserving
@@ -42,12 +44,16 @@ def argos(parameters: dict = {}):
         edge_servers = sorted(get_host_candidates(user=user), key=lambda s: (-s["trust_degree"], s["delay"]))
 
         for service in services:
+            if service.server or service.being_provisioned:
+                continue
+
             # Greedily iterating over the list of edge servers to find a host for the service
             for edge_server_metadata in edge_servers:
                 edge_server = edge_server_metadata["object"]
 
                 if edge_server.has_capacity_to_host(service):
-                    provision(user=user, application=app, service=service, edge_server=edge_server)
+                    service.provision(target_server=edge_server)
+                    logger.info(f"Service {service.id} goes to server {edge_server.id}")
                     break
 
 
@@ -120,51 +126,3 @@ def calculate_path_delay(origin_network_switch: object, target_network_switch: o
     delay = topology.calculate_path_delay(path=path)
 
     return delay
-
-
-# Adapted to EdgeSimPy.Web
-
-
-def provision(user: object, application: object, service: object, edge_server: object):
-    """Provisions an application's service on an edge server.
-
-    Args:
-        user (object): User that accesses the application.
-        application (object): Application to whom the service belongs.
-        service (object): Service to be provisioned.
-        edge_server (object): Edge server that will host the edge server.
-    """
-    # A scenario can begin with some services already in a server
-    if service.server or service.being_provisioned:
-        return
-
-    # EdgeSimPy reserves the resources of the host, and downloads the layers in the next steps
-    service.provision(target_server=edge_server)
-    logger.info(f"Service {service.id} goes to server {edge_server.id}")
-
-    # Until the end of this step, the service is seen in its host, as in the original
-    service.server = edge_server
-
-    # The delay that user.set_communication_path() finds there
-    chain = [user.base_station] + [s.server.base_station for s in application.services if s.server]
-    user.delays[str(application.id)] = user.base_station.wireless_delay + sum(
-        calculate_path_delay(origin_network_switch=a.network_switch, target_network_switch=b.network_switch)
-        for a, b in zip(chain, chain[1:])
-    )
-
-
-def algorithm(parameters: dict = {}):
-    """What EdgeSimPy.Web calls in every step. The original decides everything in the first one."""
-    if parameters["current_step"] > 1:
-        return
-
-    servers = {service: service.server for service in Service.all()}
-    delays = {user: dict(user.delays) for user in User.all()}
-
-    argos(parameters)
-
-    # From here on, a service is only in its server after it is downloaded
-    for service, server in servers.items():
-        service.server = server
-    for user, before in delays.items():
-        user.delays = before

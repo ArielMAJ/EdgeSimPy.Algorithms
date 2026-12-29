@@ -3,7 +3,7 @@
     "id": "thea",
     "name": "Thea",
     "description": "Places the most demanding applications first, weighing delay, privacy and power.",
-    "version": 2,
+    "version": 3,
     "license": "GPL-3.0",
     "source_url": "https://github.com/ArielMAJ/EdgeSimPy.Algorithms",
     "paper": {
@@ -17,7 +17,7 @@
     "id": "argos",
     "name": "Argos",
     "description": "Gives each user the closest servers of the providers they trust the most.",
-    "version": 2,
+    "version": 3,
     "license": "GPL-3.0",
     "source_url": "https://github.com/ArielMAJ/EdgeSimPy.Algorithms",
     "paper": {
@@ -31,7 +31,7 @@
     "id": "faticanti",
     "name": "Faticanti",
     "description": "Places the first service of every application, then the second, by trust and distance.",
-    "version": 2,
+    "version": 3,
     "license": "GPL-3.0",
     "source_url": "https://github.com/ArielMAJ/EdgeSimPy.Algorithms",
     "paper": {
