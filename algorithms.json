@@ -45,7 +45,7 @@
     "id": "thea_instant",
     "name": "Thea (instant)",
     "description": "Original Thea code, unchanged. Services start immediately, without download time.",
-    "version": 1,
+    "version": 2,
     "license": "GPL-3.0",
     "source_url": "https://github.com/ArielMAJ/EdgeSimPy.Algorithms",
     "paper": {
@@ -59,7 +59,7 @@
     "id": "argos_instant",
     "name": "Argos (instant)",
     "description": "Original Argos code, unchanged. Services start immediately, without download time.",
-    "version": 1,
+    "version": 2,
     "license": "GPL-3.0",
     "source_url": "https://github.com/ArielMAJ/EdgeSimPy.Algorithms",
     "paper": {
@@ -73,7 +73,7 @@
     "id": "faticanti_instant",
     "name": "Faticanti (instant)",
     "description": "Original Faticanti code, unchanged. Services start immediately, without download time.",
-    "version": 1,
+    "version": 2,
     "license": "GPL-3.0",
     "source_url": "https://github.com/ArielMAJ/EdgeSimPy.Algorithms",
     "paper": {

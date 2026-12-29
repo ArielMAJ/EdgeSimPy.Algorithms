@@ -14,7 +14,7 @@
  
  
  def thea(parameters: dict = {}):
-@@ -369,3 +370,26 @@
+@@ -369,3 +370,22 @@
      """
      normalized_value = (cpu * memory) ** (1 / 2)
      return normalized_value
@@ -37,7 +37,3 @@
 +        service._available = True
 +
 +    thea(parameters)
-+
-+    # One that didn't fit in any server isn't running
-+    for service in Service.all():
-+        service._available = service.server is not None

@@ -14,7 +14,7 @@
  
  
  def argos(parameters: dict = {}):
-@@ -137,3 +139,24 @@
+@@ -137,3 +139,20 @@
      delay = topology.calculate_path_delay(path=path)
  
      return delay
@@ -35,7 +35,3 @@
 +        service._available = True
 +
 +    argos(parameters)
-+
-+    # One that didn't fit in any server isn't running
-+    for service in Service.all():
-+        service._available = service.server is not None
