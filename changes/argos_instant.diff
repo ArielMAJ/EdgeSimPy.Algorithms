@@ -1,0 +1,41 @@
+--- original/argos.py and its helper methods
++++ algorithms/argos_instant.py
+@@ -1,9 +1,11 @@
+ # Importing EdgeSimPy components
+ from edge_sim_py.components.edge_server import EdgeServer
+ from edge_sim_py.components.application import Application
++from edge_sim_py.components.container_layer import ContainerLayer
++from edge_sim_py.components.service import Service
+ 
+-# Importing helper methods
+-from simulation.helper_methods import *
++# Importing Python libraries
++import networkx as nx
+ 
+ 
+ def argos(parameters: dict = {}):
+@@ -137,3 +139,24 @@
+     delay = topology.calculate_path_delay(path=path)
+ 
+     return delay
++
++
++# Not from the original
++
++
++def algorithm(parameters: dict = {}):
++    """The app calls it in every step. The original has only one step, and an empty city."""
++    if parameters["current_step"] > 1:
++        return
++    if any(service.server for service in Service.all()):
++        raise Exception("It needs a city where no service has a server yet.")
++
++    # What the file of the city says in the original
++    for service in Service.all():
++        service._available = True
++
++    argos(parameters)
++
++    # One that didn't fit in any server isn't running
++    for service in Service.all():
++        service._available = service.server is not None

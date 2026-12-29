@@ -8,7 +8,20 @@ Algorithms that place services on the servers of a city, for [EdgeSimPy](https:/
 | [Argos](algorithms/argos.py) | [Latency-aware Privacy-preserving Service Migration in Federated Edges](https://doi.org/10.5220/0011084500003200) |
 | [Faticanti](algorithms/faticanti.py) | [Deployment of Application Microservices in Multi-Domain Federated Fog Environments](https://doi.org/10.1109/COINS49042.2020.9191379) |
 
+## Two versions of each one
+
+| | Instant: `thea_instant.py`, `argos_instant.py`, `faticanti_instant.py` | `thea.py`, `argos.py`, `faticanti.py` |
+| --- | --- | --- |
+| Code | The original, without any change | The original, with a few edits |
+| A service starts | At once, as in the original | After it is downloaded to its server, as with any other algorithm in EdgeSimPy.Web |
+| Compare with | Other instant ones, such as Ignis (instant) | Algorithms that aren't instant |
+| When an application doesn't fit | Thea stops with an error, as in the original | It waits |
+
+Both choose the same servers. The instant ones only have one more function at the end, `algorithm()`, which the app calls. It runs the original in the first step, in a city where no service has a server yet, and marks the services as available and the applications as not placed, which the file of the city says in the original.
+
 ## What is different from the original
+
+This is about the ones that aren't instant. The list of the others has only the imports and `algorithm()`: [Thea](changes/thea_instant.diff), [Argos](changes/argos_instant.diff), [Faticanti](changes/faticanti_instant.diff).
 
 The code is the original one, with its names and comments. It only has the edits that it needs to run in EdgeSimPy.Web, and every changed line is listed: [Thea](changes/thea.diff), [Argos](changes/argos.diff), [Faticanti](changes/faticanti.diff).
 

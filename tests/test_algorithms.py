@@ -12,7 +12,7 @@ from pathlib import Path
 import edge_sim_py as esp
 import pytest
 
-from changes import ORIGINAL, ROOT, STRATEGIES, changes_of
+from changes import INSTANT, ORIGINAL, ROOT, STRATEGIES, changes_of, strategy_of
 
 CATALOG = json.loads((ROOT / "algorithms.json").read_text())
 CITIES = {
@@ -23,7 +23,7 @@ CITIES = {
 }
 
 
-@pytest.mark.parametrize("name", STRATEGIES)
+@pytest.mark.parametrize("name", [*STRATEGIES, *INSTANT])
 def test_every_change_to_the_original_is_listed(name):
     listed = (ROOT / "changes" / f"{name}.diff").read_text()
     assert changes_of(name) == listed, "Look at it, and run: python tests/changes.py"
@@ -93,7 +93,7 @@ def original(monkeypatch):
         monkeypatch.setattr(
             esp.User, "set_communication_path", custom.user_set_communication_path
         )
-        strategy = STRATEGIES[name]
+        strategy = strategy_of(name)
         module = importlib.import_module(f"simulation.strategies.{strategy}")
         places = simulate(getattr(module, strategy), city, steps=1)
         monkeypatch.undo()
@@ -116,6 +116,41 @@ def test_chooses_the_same_servers_and_stays_there(name, where, variation, origin
         assert len(set(servers) - {None}) == 1
     # They are downloaded, and the larger ones take longer
     assert len({servers.count(None) for servers in places.values()}) > 1
+
+
+@pytest.mark.parametrize("name", INSTANT)
+def test_the_instant_ones_have_no_change_in_the_original_code(name):
+    changes = (ROOT / "changes" / f"{name}.diff").read_text().splitlines()
+    removed = [line[1:] for line in changes[2:] if line.startswith("-")]
+    helpers = "from simulation.helper_methods import *"
+    assert [line for line in removed if line] == ["# Importing helper methods", helpers]
+    added = "\n".join(line[1:] for line in changes[2:] if line.startswith("+"))
+    imports, own = added.split("# Not from the original")
+    for line in imports.splitlines():
+        assert not line or line.startswith(("#", "import ", "from edge_sim_py."))
+    # The only function that isn't his
+    assert own.count("def ") == own.count("def algorithm(") == 1
+
+
+@pytest.mark.parametrize("variation", range(4))
+@pytest.mark.parametrize("where", CITIES)
+@pytest.mark.parametrize("name", INSTANT)
+def test_the_instant_ones_place_everything_at_once(name, where, variation, original):
+    expected = original(name, city_of(where, variation))
+    places = ours(name, city_of(where, variation), steps=30)
+    assert {service: servers[0] for service, servers in places.items()} == expected
+    for servers in places.values():
+        assert len(set(servers)) == 1
+
+
+@pytest.mark.parametrize("name", INSTANT)
+def test_the_instant_ones_need_an_empty_city(name):
+    city = city_of("web")
+    service, server = city["Service"][0], city["EdgeServer"][0]
+    here = {"class": "EdgeServer", "id": server["attributes"]["id"]}
+    service["relationships"]["server"] = here
+    with pytest.raises(Exception, match="no service has a server yet"):
+        ours(name, city)
 
 
 def crowded() -> dict:
@@ -161,7 +196,7 @@ def test_what_is_already_in_a_server_stays_there(name):
 
 def test_the_catalog_describes_every_file():
     files = {path.stem for path in (ROOT / "algorithms").glob("*.py")}
-    assert {item["id"] for item in CATALOG} == files == set(STRATEGIES)
+    assert {item["id"] for item in CATALOG} == files == {*STRATEGIES, *INSTANT}
     for item in CATALOG:
         assert item["name"] and item["description"] and item["version"] >= 1
         assert item["license"] == "GPL-3.0"
