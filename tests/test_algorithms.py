@@ -14,6 +14,7 @@ import pytest
 
 from changes import INSTANT, ORIGINAL, ROOT, STRATEGIES, changes_of, strategy_of
 
+REPOSITORY = "https://github.com/ArielMAJ/EdgeSimPy.Algorithms.GPL"
 CATALOG = json.loads((ROOT / "algorithms.json").read_text())
 CITIES = {
     # Of the experiments of Paulo Severo
@@ -200,6 +201,9 @@ def test_the_catalog_describes_every_file():
     for item in CATALOG:
         assert item["name"] and item["description"] and item["version"] >= 1
         assert item["license"] == "GPL-3.0"
+        assert item["source_url"] == REPOSITORY
+        assert item["is_instant"] is (item["id"] in INSTANT)
         assert item["paper"]["title"] and item["paper"]["url"].startswith("https://")
         code = (ROOT / "algorithms" / f"{item['id']}.py").read_text()
         assert "GPL-3.0" in code and "Paulo Severo" in code
+        assert f"{REPOSITORY}/blob/main/LICENSE" in code

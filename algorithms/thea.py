@@ -12,10 +12,10 @@ https://github.com/paulosevero/thea/blob/758ecb3/simulation/helper_methods.py
 - An application that doesn't fit waits, instead of stopping the simulation
 
 Every changed line is in:
-https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/changes/thea.diff
+https://github.com/ArielMAJ/EdgeSimPy.Algorithms.GPL/blob/main/changes/thea.diff
 
 Changed in December 2026 by Ariel Menezes. Both are under the GPL-3.0:
-https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/LICENSE
+https://github.com/ArielMAJ/EdgeSimPy.Algorithms.GPL/blob/main/LICENSE
 """
 
 # Importing EdgeSimPy components

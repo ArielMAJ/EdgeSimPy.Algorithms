@@ -1,5 +1,5 @@
 [project]
-name = "edgesimpy-algorithms"
+name = "edgesimpy-algorithms-gpl"
 version = "1.2.1"
 description = "Placement algorithms for EdgeSimPy, from GPL-3.0 code."
 authors = [{ name = "Ariel Menezes" }]

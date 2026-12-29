@@ -11,10 +11,10 @@ https://github.com/paulosevero/thea/blob/758ecb3/simulation/helper_methods.py
 - It runs in every step, so it skips the services that already have a server
 
 Every changed line is in:
-https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/changes/faticanti.diff
+https://github.com/ArielMAJ/EdgeSimPy.Algorithms.GPL/blob/main/changes/faticanti.diff
 
 Changed in December 2026 by Ariel Menezes. Both are under the GPL-3.0:
-https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/LICENSE
+https://github.com/ArielMAJ/EdgeSimPy.Algorithms.GPL/blob/main/LICENSE
 """
 
 # Importing EdgeSimPy components
