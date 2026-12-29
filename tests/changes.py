@@ -11,6 +11,12 @@ ROOT = Path(__file__).parent.parent
 ORIGINAL = ROOT / "tests" / "original"
 STRATEGIES = {"thea": "thea", "argos": "argos", "faticanti": "faticanti2020"}
 """The name of each one here, and there"""
+INSTANT = [f"{name}_instant" for name in STRATEGIES]
+"""The ones without any change in the code of the original"""
+
+
+def strategy_of(name: str) -> str:
+    return STRATEGIES[name.removesuffix("_instant")]
 
 
 def changes_of(name: str) -> str:
@@ -20,7 +26,7 @@ def changes_of(name: str) -> str:
     functions = {
         node.name for node in ast.parse(ours).body if isinstance(node, ast.FunctionDef)
     }
-    strategy = ORIGINAL / "strategies" / f"{STRATEGIES[name]}.py"
+    strategy = ORIGINAL / "strategies" / f"{strategy_of(name)}.py"
     helpers = (ORIGINAL / "helper_methods.py").read_text()
     # The original imports them from the other file
     used = [
@@ -41,5 +47,5 @@ def changes_of(name: str) -> str:
 
 
 if __name__ == "__main__":
-    for name in STRATEGIES:
+    for name in [*STRATEGIES, *INSTANT]:
         (ROOT / "changes" / f"{name}.diff").write_text(changes_of(name))
