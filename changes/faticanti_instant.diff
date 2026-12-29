@@ -13,7 +13,7 @@
  
  
  def faticanti2020(parameters: dict = {}):
-@@ -120,3 +121,24 @@
+@@ -120,3 +121,20 @@
      delay = topology.calculate_path_delay(path=path)
  
      return delay
@@ -34,7 +34,3 @@
 +        service._available = True
 +
 +    faticanti2020(parameters)
-+
-+    # One that didn't fit in any server isn't running
-+    for service in Service.all():
-+        service._available = service.server is not None
