@@ -1,12 +1,21 @@
-# EdgeSimPy.Algorithms
+# EdgeSimPy.Algorithms.GPL
 
-Algorithms that place services on the servers of a city, for [EdgeSimPy](https://github.com/EdgeSimPy/EdgeSimPy). [EdgeSimPy.Web](https://interface.edgesimpy.artadevs.tech) loads them from here.
+Algorithms adapted from code under the GPL-3.0, which place services on the servers of a city, for [EdgeSimPy](https://github.com/EdgeSimPy/EdgeSimPy). [EdgeSimPy.Web](https://interface.edgesimpy.artadevs.tech) loads them from here.
 
 | Algorithm | Paper |
 | --- | --- |
 | [Thea](algorithms/thea.py) | [Thea - a QoS, Privacy, and Power-aware Algorithm for Placing Applications on Federated Edges](https://www.computer.org/csdl/proceedings-article/pdp/2023/376300a136/1NCHIMHvRoA) |
 | [Argos](algorithms/argos.py) | [Latency-aware Privacy-preserving Service Migration in Federated Edges](https://doi.org/10.5220/0011084500003200) |
 | [Faticanti](algorithms/faticanti.py) | [Deployment of Application Microservices in Multi-Domain Federated Fog Environments](https://doi.org/10.1109/COINS49042.2020.9191379) |
+
+## What goes here
+
+The origin of the code decides, and not who wrote the paper:
+
+- **Here**: anything that started from code under the GPL, however much it changed.
+- **[EdgeSimPy.Algorithms.Own](https://github.com/ArielMAJ/EdgeSimPy.Algorithms.Own)**: code written from scratch, even when it implements the paper of someone else. Ignis is there.
+
+Never copy code from here, or from the original project, into that repository. That includes tests.
 
 ## Two versions of each one
 
@@ -41,8 +50,9 @@ They are from [paulosevero/thea](https://github.com/paulosevero/thea), by Paulo 
 
 - Each algorithm is one file with a function `algorithm(parameters)`, which runs in every step of the simulation.
 - `algorithms.json` describes them. The `id` is also the name of the file.
-- When the code of one changes, its `version` goes up. The app then shows the new one, and keeps the earlier one in its history.
-- The app reads a fixed commit of this repository: `ALGORITHMS_COMMIT` in [EdgeSimPy.Orch](https://github.com/ArielMAJ/EdgeSimPy.Orch).
+- `is_instant` says whether services start at once, without download time. Without it, they don't.
+- The `version` goes up only when the behavior of a published algorithm changes. Comments, links and descriptions don't change it. The app then shows the new version, and keeps the earlier one in its history.
+- The app reads a fixed commit of this repository: `GPL_ALGORITHMS_COMMIT` in [EdgeSimPy.Orch](https://github.com/ArielMAJ/EdgeSimPy.Orch).
 
 ## Tests
 

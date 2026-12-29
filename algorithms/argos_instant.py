@@ -11,7 +11,7 @@ others that are instant too. The one that downloads is argos.py.
 Only algorithm() is new, at the end. The app calls it, and it calls the original.
 
 Added in December 2026 by Ariel Menezes. Both are under the GPL-3.0:
-https://github.com/ArielMAJ/EdgeSimPy.Algorithms/blob/main/LICENSE
+https://github.com/ArielMAJ/EdgeSimPy.Algorithms.GPL/blob/main/LICENSE
 """
 
 # Importing EdgeSimPy components
